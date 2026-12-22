@@ -56,3 +56,45 @@ BEGIN
     RAISE NOTICE 'Review created successfully.';
 END;
 $$ LANGUAGE plpgsql;
+
+CREATE OR REPLACE PROCEDURE update_review(
+    IN p_review_id   INT,
+    IN p_member_id   INT,
+    IN p_rating      INT,
+    IN p_review_text TEXT
+)
+AS $$
+DECLARE
+    v_owner_id INT;
+BEGIN
+    -- 1. Review must exist (and find out who wrote it)
+    SELECT member_id INTO v_owner_id FROM review WHERE id = p_review_id;
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'Review not found.';
+    END IF;
+
+    -- 2. Only the author can update their own review
+    IF v_owner_id <> p_member_id THEN
+        RAISE EXCEPTION 'You can only update your own reviews.';
+    END IF;
+
+    -- 3. Rating must be 1 to 5
+    IF p_rating IS NULL OR p_rating < 1 OR p_rating > 5 THEN
+        RAISE EXCEPTION 'Rating must be between 1 and 5.';
+    END IF;
+
+    -- 4. Review text must not be empty
+    IF p_review_text IS NULL OR LENGTH(TRIM(p_review_text)) = 0 THEN
+        RAISE EXCEPTION 'Review text cannot be empty.';
+    END IF;
+
+    -- All checks passed: update the review and its last updated time
+    UPDATE review
+    SET rating = p_rating,
+        review_text = TRIM(p_review_text),
+        last_updated = CURRENT_TIMESTAMP
+    WHERE id = p_review_id;
+
+    RAISE NOTICE 'Review updated successfully.';
+END;
+$$ LANGUAGE plpgsql;
