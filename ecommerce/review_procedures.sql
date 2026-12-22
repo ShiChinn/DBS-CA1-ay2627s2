@@ -98,3 +98,30 @@ BEGIN
     RAISE NOTICE 'Review updated successfully.';
 END;
 $$ LANGUAGE plpgsql;
+
+CREATE OR REPLACE PROCEDURE delete_review(
+    IN p_review_id INT,
+    IN p_member_id INT
+)
+AS $$
+DECLARE
+    v_owner_id INT;
+BEGIN
+    -- 1. Review must exist (and find out who wrote it)
+    SELECT member_id INTO v_owner_id FROM review WHERE id = p_review_id;
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'Review not found.';
+    END IF;
+
+    -- 2. Only the author can delete their own review
+    IF v_owner_id <> p_member_id THEN
+        RAISE EXCEPTION 'You can only delete your own reviews.';
+    END IF;
+
+    -- All checks passed: delete the review
+    -- Its comments are deleted automatically by ON DELETE CASCADE
+    DELETE FROM review WHERE id = p_review_id;
+
+    RAISE NOTICE 'Review deleted successfully.';
+END;
+$$ LANGUAGE plpgsql;
