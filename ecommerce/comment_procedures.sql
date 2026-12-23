@@ -51,3 +51,35 @@ BEGIN
     RAISE NOTICE 'Comment created successfully.';
 END;
 $$ LANGUAGE plpgsql;
+
+CREATE OR REPLACE FUNCTION get_comments(p_review_id INT)
+RETURNS TABLE (
+    comment_id         INT,
+    review_id          INT,
+    parent_comment_id  INT,
+    member_id          INT,
+    username           VARCHAR,
+    comment_text       TEXT,
+    created_at         TIMESTAMP
+)
+AS $$
+DECLARE
+    v_count INT;
+BEGIN
+    -- 1. Review must exist
+    SELECT COUNT(*) INTO v_count FROM review WHERE id = p_review_id;
+    IF v_count = 0 THEN
+        RAISE EXCEPTION 'Review not found.';
+    END IF;
+
+    -- 2. Return all comments on this review, oldest first
+    --    parent_comment_id NULL = top-level comment, otherwise a reply
+    RETURN QUERY
+    SELECT c.id, c.review_id, c.parent_comment_id, c.member_id,
+           m.username, c.comment_text, c.created_at
+    FROM review_comment c
+    JOIN member m ON c.member_id = m.id
+    WHERE c.review_id = p_review_id
+    ORDER BY c.created_at ASC;
+END;
+$$ LANGUAGE plpgsql;
