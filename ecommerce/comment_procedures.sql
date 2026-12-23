@@ -83,3 +83,30 @@ BEGIN
     ORDER BY c.created_at ASC;
 END;
 $$ LANGUAGE plpgsql;
+
+CREATE OR REPLACE PROCEDURE delete_comment(
+    IN p_comment_id INT,
+    IN p_member_id  INT
+)
+AS $$
+DECLARE
+    v_owner_id INT;
+BEGIN
+    -- 1. Comment must exist (and find out who wrote it)
+    SELECT member_id INTO v_owner_id FROM review_comment WHERE id = p_comment_id;
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'Comment not found.';
+    END IF;
+
+    -- 2. Only the author can delete their own comment
+    IF v_owner_id <> p_member_id THEN
+        RAISE EXCEPTION 'You can only delete your own comments.';
+    END IF;
+
+    -- All checks passed: delete the comment
+    -- Its replies are deleted automatically by ON DELETE CASCADE
+    DELETE FROM review_comment WHERE id = p_comment_id;
+
+    RAISE NOTICE 'Comment deleted successfully.';
+END;
+$$ LANGUAGE plpgsql;
