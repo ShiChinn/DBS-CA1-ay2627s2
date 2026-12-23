@@ -125,3 +125,32 @@ BEGIN
     RAISE NOTICE 'Review deleted successfully.';
 END;
 $$ LANGUAGE plpgsql;
+
+CREATE OR REPLACE FUNCTION get_reviews(p_member_id INT)
+RETURNS TABLE (
+    review_id     INT,
+    product_id    INT,
+    product_name  VARCHAR,
+    rating        INT,
+    review_text   TEXT,
+    last_updated  TIMESTAMP
+)
+AS $$
+DECLARE
+    v_count INT;
+BEGIN
+    -- 1. Member must exist
+    SELECT COUNT(*) INTO v_count FROM member WHERE id = p_member_id;
+    IF v_count = 0 THEN
+        RAISE EXCEPTION 'Member not found.';
+    END IF;
+
+    -- 2. Return all of this member's reviews, newest first
+    RETURN QUERY
+    SELECT r.id, r.product_id, p.name, r.rating, r.review_text, r.last_updated
+    FROM review r
+    JOIN product p ON r.product_id = p.id
+    WHERE r.member_id = p_member_id
+    ORDER BY r.last_updated DESC;
+END;
+$$ LANGUAGE plpgsql;
