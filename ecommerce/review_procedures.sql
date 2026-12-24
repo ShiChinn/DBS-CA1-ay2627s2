@@ -92,7 +92,7 @@ BEGIN
     UPDATE review
     SET rating = p_rating,
         review_text = TRIM(p_review_text),
-        last_updated = CURRENT_TIMESTAMP
+        updated_at = CURRENT_TIMESTAMP
     WHERE id = p_review_id;
 
     RAISE NOTICE 'Review updated successfully.';
@@ -133,7 +133,7 @@ RETURNS TABLE (
     product_name  VARCHAR,
     rating        INT,
     review_text   TEXT,
-    last_updated  TIMESTAMP
+    updated_at    TIMESTAMP
 )
 AS $$
 DECLARE
@@ -147,10 +147,10 @@ BEGIN
 
     -- 2. Return all of this member's reviews, newest first
     RETURN QUERY
-    SELECT r.id, r.product_id, p.name, r.rating, r.review_text, r.last_updated
+    SELECT r.id, r.product_id, p.name, r.rating, r.review_text, r.updated_at
     FROM review r
     JOIN product p ON r.product_id = p.id
     WHERE r.member_id = p_member_id
-    ORDER BY r.last_updated DESC;
+    ORDER BY r.updated_at DESC;
 END;
 $$ LANGUAGE plpgsql;

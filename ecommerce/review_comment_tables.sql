@@ -5,7 +5,7 @@ CREATE TABLE review (
     rating        INT NOT NULL,
     review_text   TEXT NOT NULL,
     created_at    TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    last_updated  TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at    TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (id),
     CONSTRAINT fk_review_member  FOREIGN KEY (member_id)  REFERENCES member(id),
     CONSTRAINT fk_review_product FOREIGN KEY (product_id) REFERENCES product(id),

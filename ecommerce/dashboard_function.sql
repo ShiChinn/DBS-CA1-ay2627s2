@@ -36,8 +36,10 @@ BEGIN
     END IF;
 
     -- 3. Validate the sort option
+    --    Allowed values match the dashboard's Sort By dropdown
     IF p_sort_by IS NOT NULL AND p_sort_by <> ''
-       AND p_sort_by NOT IN ('order_date', 'total_amount', 'total_quantity') THEN
+       AND p_sort_by NOT IN ('order_date', 'total_amount', 'total_quantity',
+                             'customer_name', 'status') THEN
         RAISE EXCEPTION 'Invalid sort option.';
     END IF;
 
@@ -70,6 +72,8 @@ BEGIN
     ORDER BY
         CASE WHEN p_sort_by = 'total_amount'   THEN SUM(soi.quantity * p.unit_price) END DESC,
         CASE WHEN p_sort_by = 'total_quantity' THEN SUM(soi.quantity) END DESC,
+        CASE WHEN p_sort_by = 'customer_name'  THEN m.username END ASC,   -- sort by customer name, A to Z
+        CASE WHEN p_sort_by = 'status'         THEN so.status END ASC,    -- sort by order status, A to Z
         so.order_datetime DESC;
 END;
 $$ LANGUAGE plpgsql;
