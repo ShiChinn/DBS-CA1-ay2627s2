@@ -6,8 +6,14 @@ const createReview = async (memberId, productId, rating, reviewText) => {
 };
 
 // Calls the get_reviews function
+// updated_at is sent as text because config/database.js turns date values into empty objects
 const getReviews = async (memberId) => {
-  const result = await query("SELECT * FROM get_reviews($1)", [memberId]);
+  const result = await query(
+    `SELECT review_id, product_id, product_name, rating, review_text,
+            updated_at::text AS updated_at
+     FROM get_reviews($1)`,
+    [memberId]
+  );
   return result.rows;
 };
 
