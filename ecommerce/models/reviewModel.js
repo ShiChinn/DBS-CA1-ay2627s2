@@ -27,4 +27,19 @@ const deleteReview = async (reviewId, memberId) => {
   await query("CALL delete_review($1, $2)", [reviewId, memberId]);
 };
 
-module.exports = { createReview, getReviews, updateReview, deleteReview };
+// Gets all reviews for one product, newest first, with the author's username
+// (used by the product page to show reviews and their comments)
+const getProductReviews = async (productId) => {
+  const result = await query(
+    `SELECT r.id AS review_id, r.member_id, m.username, r.rating, r.review_text,
+            r.updated_at::text AS updated_at
+     FROM review r
+     JOIN member m ON r.member_id = m.id
+     WHERE r.product_id = $1
+     ORDER BY r.updated_at DESC`,
+    [productId]
+  );
+  return result.rows;
+};
+
+module.exports = { createReview, getReviews, updateReview, deleteReview, getProductReviews };

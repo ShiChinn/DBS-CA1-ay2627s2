@@ -8,5 +8,6 @@ router.post("/create", verifyToken, reviewController.createReview);
 router.get("/retrieve/all", verifyToken, reviewController.getReviews);
 router.put("/update", verifyToken, reviewController.updateReview);
 router.delete("/delete", verifyToken, reviewController.deleteReview);
+router.get("/retrieve/product/:productId", verifyToken, reviewController.getProductReviews);
 
 module.exports = router;
