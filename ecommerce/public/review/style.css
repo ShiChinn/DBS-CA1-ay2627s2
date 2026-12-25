@@ -1,0 +1,71 @@
+/* Shared styles for the review pages (navbar, header and footer come from the product page's style.css) */
+
+.form-card {
+  background: #fff;
+  border-radius: 12px;
+  box-shadow: 0 2px 12px rgba(0,0,0,0.08);
+  padding: 28px;
+  max-width: 640px;
+  margin: 0 auto;
+}
+
+.form-group { margin-bottom: 18px; }
+
+.form-group label {
+  display: block;
+  font-weight: 600;
+  margin-bottom: 6px;
+  color: #333;
+}
+
+.form-input {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid #ddd;
+  border-radius: 8px;
+  font-size: 0.95rem;
+  font-family: inherit;
+}
+
+textarea.form-input { min-height: 120px; resize: vertical; }
+
+.form-actions { display: flex; gap: 10px; margin-top: 8px; }
+
+.btn-primary, .btn-secondary, .btn-danger {
+  padding: 10px 22px;
+  border: none;
+  border-radius: 8px;
+  font-weight: 600;
+  font-size: 0.95rem;
+  cursor: pointer;
+  text-decoration: none;
+  display: inline-block;
+}
+
+.btn-primary { background: linear-gradient(135deg, #1b6ca8, #2c7a7b); color: #fff; }
+.btn-secondary { background: #e9ecef; color: #333; }
+.btn-danger { background: #c0392b; color: #fff; }
+.btn-primary:hover, .btn-secondary:hover, .btn-danger:hover { opacity: 0.9; }
+
+.message.success { background: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
+
+.review-list {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-width: 800px;
+  margin: 0 auto;
+}
+
+.review-card {
+  background: #fff;
+  border-radius: 12px;
+  box-shadow: 0 2px 12px rgba(0,0,0,0.08);
+  padding: 20px 24px;
+}
+
+.review-product { font-weight: 700; font-size: 1.05rem; margin-bottom: 8px; }
+.review-stars { color: #f5a623; font-size: 1.1rem; margin-bottom: 6px; }
+.review-text { margin-bottom: 8px; color: #333; }
+.review-date { font-size: 0.85rem; color: #888; margin-bottom: 12px; }
+.review-actions { display: flex; gap: 10px; }
