@@ -37,6 +37,38 @@ function formatDate(date) {
 // =============================================================
 async function loadSummary() {
 // TODO: Students to implement this function  
+  const token = localStorage.getItem("token");
+  const msgEl = document.getElementById("message");
+
+  // 1. Read the filter values from the form
+  const params = new URLSearchParams({
+    startDate: document.getElementById("startDate").value,
+    endDate: document.getElementById("endDate").value,
+    productType: document.getElementById("productCategory").value,
+    sortBy: document.getElementById("sortBy").value,
+    gender: document.getElementById("genderFilter").value,
+    status: document.getElementById("statusFilter").value,
+  });
+
+  try {
+    // 2. Send the filters to the server, which calls get_sale_order_summary
+    const res = await fetch(`/api/admin/dashboard/salesOrderSummary?${params.toString()}`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    const data = await res.json();
+
+    if (data.success) {
+      msgEl.className = "message hidden";
+      renderTable(data.data);      // 3. Show the results in the table
+      updateStatCards(data.data);  // 4. Update the stat cards
+    } else {
+      showMessage(msgEl, data.message, "error");  // e.g. the function's error message
+      clearTable();
+    }
+  } catch (err) {
+    showMessage(msgEl, "Server error. Please try again.", "error");
+    clearTable();
+  }
 }
 
 // =============================================================
@@ -48,6 +80,38 @@ async function loadSummary() {
 // =============================================================
 function renderTable(rows) {
 // TODO: Students to implement this function
+  const tbody = document.getElementById("summaryTableBody");
+  const countEl = document.getElementById("resultCount");
+  countEl.textContent = `${rows.length} record${rows.length !== 1 ? "s" : ""} found`;
+
+  if (rows.length === 0) {
+    tbody.innerHTML = `
+      <tr>
+        <td colspan="10" class="table-placeholder">
+          <div class="placeholder-content">
+            <div class="placeholder-icon">🔍</div>
+            <p>No records match your filter criteria.</p>
+          </div>
+        </td>
+      </tr>`;
+    return;
+  }
+
+  const statusClass = { COMPLETED: "status-completed", PACKING: "status-packing", CANCELLED: "status-cancelled" };
+
+  tbody.innerHTML = rows.map((r) => `
+    <tr>
+      <td><strong>#${r.orderId}</strong></td>
+      <td>${new Date(r.orderDate.replace(" ", "T")).toLocaleDateString("en-SG", { day: "2-digit", month: "short", year: "numeric" })}</td>
+      <td>${escapeHtml(r.customerName)}</td>
+      <td>${r.gender === "M" ? "Male" : r.gender === "F" ? "Female" : "–"}</td>
+      <td>${escapeHtml(r.productName)}</td>
+      <td>${escapeHtml(r.category || "–")}</td>
+      <td>${r.totalQuantity}</td>
+      <td>S$${parseFloat(r.unitPrice).toFixed(2)}</td>
+      <td><strong>S$${parseFloat(r.totalAmount).toFixed(2)}</strong></td>
+      <td><span class="status-badge ${statusClass[r.status] || ""}">${escapeHtml(r.status)}</span></td>
+    </tr>`).join("");
 }
 
 // =============================================================
@@ -60,6 +124,19 @@ function renderTable(rows) {
 // =============================================================
 function updateStatCards(rows) {
 // TODO: Students to implement this function
+  // Revenue only counts COMPLETED orders (cancelled and packing orders are not paid revenue)
+  const completed = rows.filter((r) => r.status === "COMPLETED");
+
+  const totalOrders = new Set(rows.map((r) => r.orderId)).size;
+  const totalCustomers = new Set(rows.map((r) => r.customerName)).size;
+  const totalRevenue = completed.reduce((sum, r) => sum + parseFloat(r.totalAmount), 0);
+  const completedOrders = new Set(completed.map((r) => r.orderId)).size;
+  const avgOrder = completedOrders > 0 ? totalRevenue / completedOrders : 0;
+
+  document.getElementById("statTotalOrders").textContent = totalOrders;
+  document.getElementById("statTotalRevenue").textContent = `S$${totalRevenue.toFixed(2)}`;
+  document.getElementById("statTotalCustomers").textContent = totalCustomers;
+  document.getElementById("statAvgOrder").textContent = `S$${avgOrder.toFixed(2)}`;
 }
 
 function clearTable() {
@@ -108,6 +185,28 @@ function resetFilters() {
 // =============================================================
 function exportCSV() {
 // Optional: Students to implement this function 
+  const msgEl = document.getElementById("message");
+  const rows = document.querySelectorAll("#summaryTable tr");
+
+  // 1. Only export if the table has real data (not the placeholder row)
+  if (rows.length <= 1 || document.querySelector("#summaryTableBody .table-placeholder")) {
+    showMessage(msgEl, "No data to export. Please search first.", "error");
+    return;
+  }
+
+  // 2. Turn each table row into one CSV line (each value in quotes, commas between)
+  const csv = Array.from(rows).map((row) =>
+    Array.from(row.querySelectorAll("th, td"))
+      .map((cell) => `"${cell.textContent.trim().replace(/"/g, '""')}"`)
+      .join(",")
+  ).join("\n");
+
+  // 3. Download it as a file
+  const blob = new Blob([csv], { type: "text/csv" });
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(blob);
+  link.download = "sales_order_summary.csv";
+  link.click();
 }
 
 function showMessage(el, msg, type) {
@@ -118,4 +217,11 @@ function showMessage(el, msg, type) {
 function logout() {
   localStorage.clear();
   window.location.href = "/auth/login";
+}
+
+// Stops text like <script> in a name from running as code on the page
+function escapeHtml(str) {
+  return String(str).replace(/[&<>"']/g, (c) => (
+    { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]
+  ));
 }
