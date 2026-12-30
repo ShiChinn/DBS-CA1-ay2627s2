@@ -103,7 +103,10 @@ function renderTable(rows) {
     <tr>
       <td><strong>#${r.orderId}</strong></td>
       <td>${new Date(r.orderDate.replace(" ", "T")).toLocaleDateString("en-SG", { day: "2-digit", month: "short", year: "numeric" })}</td>
-      <td>${escapeHtml(r.customerName)}</td>
+      <td>
+        ${escapeHtml(r.customerName)} <br/>
+        <small style="color:#888">${r.customerOrderCount} completed orders · S$${parseFloat(r.customerTotalSpending).toFixed(2)} spent</small>
+      </td>
       <td>${r.gender === "M" ? "Male" : r.gender === "F" ? "Female" : "–"}</td>
       <td>${escapeHtml(r.productName)}</td>
       <td>${escapeHtml(r.category || "–")}</td>
@@ -197,7 +200,7 @@ function exportCSV() {
   // 2. Turn each table row into one CSV line (each value in quotes, commas between)
   const csv = Array.from(rows).map((row) =>
     Array.from(row.querySelectorAll("th, td"))
-      .map((cell) => `"${cell.textContent.trim().replace(/"/g, '""')}"`)
+      .map((cell) => `"${cell.textContent.trim().replace(/\s+/g, " ").replace(/"/g, '""')}"`)
       .join(",")
   ).join("\n");
 
@@ -218,6 +221,13 @@ function logout() {
   localStorage.clear();
   window.location.href = "/auth/login";
 }
+
+// Add the 2 extra sort options (worked out in get_sale_order_summary) to the Sort By dropdown
+document.addEventListener("DOMContentLoaded", () => {
+  const sortBy = document.getElementById("sortBy");
+  sortBy.add(new Option("Most Completed Orders (Customer)", "order_count"));
+  sortBy.add(new Option("Highest Total Spending (Customer)", "total_spending"));
+});
 
 // Stops text like <script> in a name from running as code on the page
 function escapeHtml(str) {
