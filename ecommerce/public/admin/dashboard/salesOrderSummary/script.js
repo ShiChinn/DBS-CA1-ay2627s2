@@ -82,7 +82,11 @@ function renderTable(rows) {
 // TODO: Students to implement this function
   const tbody = document.getElementById("summaryTableBody");
   const countEl = document.getElementById("resultCount");
-  countEl.textContent = `${rows.length} record${rows.length !== 1 ? "s" : ""} found`;
+  let plural = "";
+  if (rows.length !== 1) {
+    plural = "s";
+  }
+  countEl.textContent = `${rows.length} record${plural} found`;
 
   if (rows.length === 0) {
     tbody.innerHTML = `
@@ -99,7 +103,15 @@ function renderTable(rows) {
 
   const statusClass = { COMPLETED: "status-completed", PACKING: "status-packing", CANCELLED: "status-cancelled" };
 
-  tbody.innerHTML = rows.map((r) => `
+  tbody.innerHTML = rows.map((r) => {
+    // Show M / F as words
+    let genderText = "–";
+    if (r.gender === "M") {
+      genderText = "Male";
+    } else if (r.gender === "F") {
+      genderText = "Female";
+    }
+    return `
     <tr>
       <td><strong>#${r.orderId}</strong></td>
       <td>${new Date(r.orderDate.replace(" ", "T")).toLocaleDateString("en-SG", { day: "2-digit", month: "short", year: "numeric" })}</td>
@@ -107,14 +119,15 @@ function renderTable(rows) {
         ${escapeHtml(r.customerName)} <br/>
         <small style="color:#888">${r.customerOrderCount} completed orders · S$${parseFloat(r.customerTotalSpending).toFixed(2)} spent</small>
       </td>
-      <td>${r.gender === "M" ? "Male" : r.gender === "F" ? "Female" : "–"}</td>
+      <td>${genderText}</td>
       <td>${escapeHtml(r.productName)}</td>
       <td>${escapeHtml(r.category || "–")}</td>
       <td>${r.totalQuantity}</td>
       <td>S$${parseFloat(r.unitPrice).toFixed(2)}</td>
       <td><strong>S$${parseFloat(r.totalAmount).toFixed(2)}</strong></td>
       <td><span class="status-badge ${statusClass[r.status] || ""}">${escapeHtml(r.status)}</span></td>
-    </tr>`).join("");
+    </tr>`;
+  }).join("");
 }
 
 // =============================================================
@@ -134,7 +147,10 @@ function updateStatCards(rows) {
   const totalCustomers = new Set(rows.map((r) => r.customerName)).size;
   const totalRevenue = completed.reduce((sum, r) => sum + parseFloat(r.totalAmount), 0);
   const completedOrders = new Set(completed.map((r) => r.orderId)).size;
-  const avgOrder = completedOrders > 0 ? totalRevenue / completedOrders : 0;
+  let avgOrder = 0;
+  if (completedOrders > 0) {
+    avgOrder = totalRevenue / completedOrders;
+  }
 
   document.getElementById("statTotalOrders").textContent = totalOrders;
   document.getElementById("statTotalRevenue").textContent = `S$${totalRevenue.toFixed(2)}`;

@@ -273,9 +273,11 @@ async function loadComments(reviewId) {
       return;
     }
     data.comments.forEach((c) => (commentReviewMap[c.commentId] = reviewId));
-    box.innerHTML = data.comments.length === 0
-      ? `<p class="comment-head">No comments yet.</p>`
-      : renderCommentTree(data.comments, null, reviewId);
+    if (data.comments.length === 0) {
+      box.innerHTML = `<p class="comment-head">No comments yet.</p>`;
+    } else {
+      box.innerHTML = renderCommentTree(data.comments, null, reviewId);
+    }
   } catch (err) {
     box.innerHTML = "<p>Failed to load comments.</p>";
   }
@@ -284,36 +286,51 @@ async function loadComments(reviewId) {
 // Builds the nested comments: starts with top-level comments (parent = null),
 // then puts each comment's replies underneath it, and their replies under them, and so on
 function renderCommentTree(comments, parentId, reviewId) {
-  const children = comments.filter((c) => (c.parentCommentId ?? null) === parentId);
+  const children = comments.filter((c) => c.parentCommentId === parentId);
   if (children.length === 0) return "";
   const myId = Number(localStorage.getItem("memberId"));
 
-  return `<div class="comment-list">` + children.map((c) => `
+  return `<div class="comment-list">` + children.map((c) => {
+    // Only show Delete on the logged-in member's own comments
+    let deleteButton = "";
+    if (c.memberId === myId) {
+      deleteButton = `<button class="link-btn danger" onclick="window.deleteComment(${c.commentId})">Delete</button>`;
+    }
+    return `
     <div class="comment">
       <div class="comment-head"><strong>${escapeHtml(c.username)}</strong> · ${formatDateTime(c.createdAt)}</div>
       <div class="comment-body">${escapeHtml(c.commentText)}</div>
       <div class="comment-actions">
         <button class="link-btn" onclick="window.toggleReplyForm(${c.commentId})">Reply</button>
-        ${c.memberId === myId ? `<button class="link-btn danger" onclick="window.deleteComment(${c.commentId})">Delete</button>` : ""}
+        ${deleteButton}
       </div>
       <div class="comment-form" id="reply-form-${c.commentId}" style="display:none">
         <input class="comment-input" id="reply-input-${c.commentId}" placeholder="Write a reply..."/>
         <button class="comment-btn" onclick="window.submitComment(${reviewId}, ${c.commentId})">Reply</button>
       </div>
       ${renderCommentTree(comments, c.commentId, reviewId)}
-    </div>`).join("") + `</div>`;
+    </div>`;
+  }).join("") + `</div>`;
 }
 
 // Show or hide the reply box under a comment
 function toggleReplyForm(commentId) {
   const form = document.getElementById(`reply-form-${commentId}`);
-  form.style.display = form.style.display === "none" ? "flex" : "none";
+  if (form.style.display === "none") {
+    form.style.display = "flex";
+  } else {
+    form.style.display = "none";
+  }
 }
 
 // Send a new comment or reply; the create_comment procedure does all the checks
 async function submitComment(reviewId, parentCommentId) {
   const token = localStorage.getItem("token");
-  const inputId = parentCommentId ? `reply-input-${parentCommentId}` : `comment-input-${reviewId}`;
+  // A reply reads from its own reply box; a top-level comment reads from the review's comment box
+  let inputId = `comment-input-${reviewId}`;
+  if (parentCommentId) {
+    inputId = `reply-input-${parentCommentId}`;
+  }
   const commentText = document.getElementById(inputId).value;
 
   try {
@@ -348,8 +365,12 @@ async function removeComment(commentId) {
       body: JSON.stringify({ commentId }),
     });
     const data = await res.json();
-    showCommentMessage(reviewId, data.message, data.success ? "success" : "error");
-    if (data.success) loadComments(reviewId);
+    if (data.success) {
+      showCommentMessage(reviewId, data.message, "success");
+      loadComments(reviewId);
+    } else {
+      showCommentMessage(reviewId, data.message, "error");
+    }
   } catch (err) {
     showCommentMessage(reviewId, "Cannot connect to server. Please try again.", "error");
   }

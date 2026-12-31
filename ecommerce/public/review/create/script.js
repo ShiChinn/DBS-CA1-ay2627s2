@@ -47,13 +47,23 @@ async function createReview(e) {
   const rating = document.getElementById("rating").value;
   const reviewText = document.getElementById("reviewText").value;
 
+  // Nothing picked is sent as null, so the procedure gives its own error message
+  let productIdValue = null;
+  if (productId !== "") {
+    productIdValue = Number(productId);
+  }
+  let ratingValue = null;
+  if (rating !== "") {
+    ratingValue = Number(rating);
+  }
+
   try {
     const res = await fetch("/api/review/create", {
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
       body: JSON.stringify({
-        productId: productId === "" ? null : Number(productId),
-        rating: rating === "" ? null : Number(rating),
+        productId: productIdValue,
+        rating: ratingValue,
         reviewText,
       }),
     });

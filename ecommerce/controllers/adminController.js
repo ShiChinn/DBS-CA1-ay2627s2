@@ -11,7 +11,12 @@ const handleError = (err, res) => {
 };
 
 // An empty filter from the page ("") is sent to the database as NULL, meaning "all"
-const nullIfEmpty = (value) => (value === undefined || value === "" ? null : value);
+const nullIfEmpty = (value) => {
+  if (value === undefined || value === "") {
+    return null;
+  }
+  return value;
+};
 
 const getSaleOrderSummary = async (req, res) => {
   try {

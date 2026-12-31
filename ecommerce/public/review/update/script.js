@@ -32,13 +32,19 @@ async function updateReview(e) {
   const rating = document.getElementById("rating").value;
   const reviewText = document.getElementById("reviewText").value;
 
+  // Nothing picked is sent as null, so the procedure gives its own error message
+  let ratingValue = null;
+  if (rating !== "") {
+    ratingValue = Number(rating);
+  }
+
   try {
     const res = await fetch("/api/review/update", {
       method: "PUT",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
       body: JSON.stringify({
         reviewId: selectedReview.reviewId,
-        rating: rating === "" ? null : Number(rating),
+        rating: ratingValue,
         reviewText,
       }),
     });
